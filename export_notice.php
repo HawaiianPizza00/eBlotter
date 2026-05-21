@@ -176,16 +176,79 @@ class NoticePDF extends FPDF {
         $this->SetY(-10);
         $this->SetFont('Times', 'I', 7);
         $this->SetTextColor(130, 130, 130);
-        $this->Cell(96, 4, 'Exported by: ' . $this->exportedBy . ' | ' . $this->exportedAt . '', 0, 0, 'C');
+        $this->Cell(0, 4, 'Exported by: ' . $this->exportedBy . ' | ' . $this->exportedAt . '', 0, 0, 'C');
 
-        $this->SetY(-20);
-        $width = 100;
-        $x = $this->GetPageWidth() - $width - 10; // 10mm right margin
-        $this->SetX($x);
-        $this->SetFont('Times','B',12);
-        $this->SetLineWidth(0.5);
-        $this->SetDrawColor(130, 130, 130);     
-        $this->Cell(100,10,'DIGITAL COPY ' .chr(150) . ' NOT VALID IF UNSIGNED',1,0,'C');
+        // DIGITAL COPY
+        $pageH  = $this->GetPageHeight();
+
+        $stripX = 8;
+        $stripW = 6;
+
+        $this->SetFont('Times', 'B', 12);
+        $this->SetTextColor(150, 150, 150);
+
+        $label = 'DIGITAL COPY - NOT VALID IF UNSIGNED';
+
+        $k      = $this->k;
+        $fontPt = 18;
+
+        $textWidth = $this->GetStringWidth($label);
+
+        $targetHeight = ($pageH - 10);
+
+        $charCount = strlen($label) - 20;
+
+        $charSpacing = (
+            $targetHeight - $textWidth
+        ) / $charCount;
+
+
+        $sx = ($stripX + ($stripW / 2)) * $k;
+
+        $totalHeight = (
+            $textWidth +
+            ($charSpacing * $charCount)
+        ) * $k;
+
+        $startY = 5 * $k;
+
+        $this->_out('q');
+
+        $this->_out(sprintf(
+            '%.3F %.3F %.3F rg',
+            200 / 255,
+            200 / 255,
+            200 / 255
+        ));
+
+        $this->_out('BT');
+
+        $this->_out(sprintf(
+            '/F%d %.4F Tf',
+            $this->CurrentFont['i'],
+            $fontPt
+        ));
+
+        $this->_out(sprintf(
+            '%.2F Tc',
+            $charSpacing
+        ));
+
+        // vertical rotation
+        $this->_out(sprintf(
+            '0 1 -1 0 %.4F %.4F Tm',
+            $sx,
+            $startY
+        ));
+
+        $this->_out(
+            '(' . $this->_escape($label) . ') Tj'
+        );
+
+        $this->_out('ET');
+        $this->_out('Q');
+
+        $this->SetTextColor(200, 200, 200);
     }
 }
 
@@ -229,11 +292,11 @@ markExported($conn, $case_id, 'NOTICE_OF_HEARING');
 
 //128 barcode using Case ID 
 if (!empty($case_id)) {
-    $barcodeX    = 10;   // left margin (mm)
-    $barcodeH    = 10;   // bar height (mm)
+    $barcodeX    = 120;   // left margin (mm)
+    $barcodeH    = 14;   // bar height (mm)
     $barcodeNarW = 0.30; // narrow module width (mm)
     //above the footer
-    $barcodeY = $pdf->GetPageHeight() - 20;
+    $barcodeY = $pdf->GetPageHeight() - 25;
     draw_code128($pdf, $case_id, $barcodeX, $barcodeY, $barcodeH, $barcodeNarW);
 }
 
